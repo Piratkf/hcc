@@ -33,4 +33,6 @@ __pycache__/
 # (collections.json + img/collections/), so none of this needs to ship — and
 # tools/item-ids.json is a bulk map of Highrise's internal catalogue ids.
 tools/
-*.py
+__pycache__/
+.venv/
+.env
