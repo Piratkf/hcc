@@ -1600,6 +1600,9 @@ To get the LAND history line in production, add `OPENSEA_API_KEY` to the Railway
 its current floor via CoinGecko.
 
 The Highrise bot worker uses `Dockerfile.bot` (or `railway.bot.json`) and needs
-`HIGHRISE_ROOM_ID`, `HIGHRISE_API_KEY`, and `OPENAI_API_KEY` in its Railway **Variables**.
-In chat, `/бот <вопрос>` answers questions about the Highrise game in Russian. `OPENAI_MODEL`
-can optionally select a different OpenAI model.
+`HIGHRISE_ROOM_ID` and `HIGHRISE_API_KEY` in its Railway **Variables**. To avoid paid API
+calls, AI answers are disabled. In chat, `!help` lists commands, `!about` shows room
+information, `/кубик` rolls a six-sided die, `/монетка` flips a coin, and `/число <1-10>`
+is a free guessing game that awards a point for a correct guess. `/привет`, `/время`,
+`/очки`, and `/топ` provide greetings, UTC time, and the in-memory score table. Scores
+reset when the bot restarts.
