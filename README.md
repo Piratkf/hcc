@@ -1597,3 +1597,18 @@ Railway can deploy this repo directly. The app listens on `process.env.PORT` and
 To get the LAND history line in production, add `OPENSEA_API_KEY` to the Railway service's
 **Variables** (the local `.env` is gitignored and not deployed). Without it, LAND still shows
 its current floor via CoinGecko.
+
+## Highrise room bot
+
+The room bot is a separate Railway service configured with `railway.bot.json` and
+`Dockerfile.bot`. It needs `HIGHRISE_ROOM_ID` and `HIGHRISE_API_KEY` in that service's
+**Variables**. Create a Gemini API key at <https://aistudio.google.com/apikey>, then
+add it as `GEMINI_API_KEY`; without it, the bot tells people that AI is not configured.
+Google AI Studio may offer free Gemini API usage subject to current quotas and regional
+availability. Questions are sent to Gemini only when someone addresses the bot by its
+username (`Pav_jora22` by default). Set `BOT_NAME` if the username changes.
+
+The bot welcomes guests with a bow, posts its game and reaction commands every two
+minutes with a Gold tip request, and supports `!кубик`, `!монетка`, `!загадка`,
+`!ответ <слово>`, `!кнб <камень|ножницы|бумага>`, `!поклон`, `!сердце`, `!волна`,
+and `!подмигни`.
