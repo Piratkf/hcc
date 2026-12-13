@@ -23,6 +23,12 @@ class HCCBot(BaseBot):
     async def on_start(self, session_metadata):
         print("HCC bot connected", flush=True)
 
+    async def on_user_join(self, user, position):
+        await self.highrise.chat(
+            f"👋 Здравствуйте, {user.username}! Добро пожаловать! "
+            "Я Pav_jora22 — бот комнаты. Рад видеть вас!"
+        )
+
     async def on_chat(self, user, message):
         self.usernames[user.id] = user.username
         parts = message.strip().split(maxsplit=1)
@@ -36,8 +42,6 @@ class HCCBot(BaseBot):
             )
         elif command in self.ABOUT_COMMANDS:
             await self.highrise.chat("Добро пожаловать в нашу комнату Highrise!")
-        elif command == "/бот":
-            await self.highrise.chat("ИИ-ответы отключены. Используйте !help для команд.")
         elif command in self.DICE_COMMANDS:
             await self.highrise.chat(f"🎲 Выпало {random.randint(1, 6)}.")
         elif command in self.COIN_COMMANDS:

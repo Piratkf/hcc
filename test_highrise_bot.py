@@ -23,7 +23,7 @@ class HighriseBotTests(unittest.TestCase):
         self.bot.highrise = FakeHighrise()
         self.user = SimpleNamespace(id="user-1", username="Player")
 
-    def test_help_lists_available_commands_without_ai(self):
+    def test_help_lists_available_commands(self):
         asyncio.run(self.bot.on_chat(self.user, "!help"))
 
         self.assertEqual(len(self.bot.highrise.messages), 1)
@@ -40,12 +40,15 @@ class HighriseBotTests(unittest.TestCase):
             ["Добро пожаловать в нашу комнату Highrise!"],
         )
 
-    def test_bot_command_explains_ai_is_disabled(self):
-        asyncio.run(self.bot.on_chat(self.user, "/бот Где найти питомца?"))
+    def test_join_greeting_includes_bot_name_and_user(self):
+        asyncio.run(self.bot.on_user_join(self.user, None))
 
         self.assertEqual(
             self.bot.highrise.messages,
-            ["ИИ-ответы отключены. Используйте !help для команд."],
+            [
+                "👋 Здравствуйте, Player! Добро пожаловать! Я Pav_jora22 — "
+                "бот комнаты. Рад видеть вас!"
+            ],
         )
 
     def test_dice_rolls_a_six_sided_number(self):
