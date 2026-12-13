@@ -7,6 +7,8 @@ from highrise import BaseBot, ResponseError
 
 GAME_REMINDER_INTERVAL_SECONDS = 120
 GAME_REMINDER_MESSAGE = "🎲 Сыграем? Напишите /кубик, выберите число от 1 до 10!"
+GOLD_PROMOTION_REMINDER_INTERVAL_SECONDS = 300
+GOLD_PROMOTION_REMINDER_MESSAGE = "Скиньте мне на продвижение Голды ❤️🔥"
 
 
 class HCCBot(BaseBot):
@@ -27,28 +29,40 @@ class HCCBot(BaseBot):
         self.dice_games = set()
         self.dice_game_lock = asyncio.Lock()
         self.connection_ready = asyncio.Event()
-        self.game_reminder_task = None
+        self.reminder_tasks = {}
 
     async def before_start(self, tg):
         self.connection_ready.clear()
-        if self.game_reminder_task is None or self.game_reminder_task.done():
-            self.game_reminder_task = tg.create_task(self._announce_game_periodically())
+        reminders = (
+            ("game", GAME_REMINDER_INTERVAL_SECONDS, GAME_REMINDER_MESSAGE),
+            (
+                "gold promotion",
+                GOLD_PROMOTION_REMINDER_INTERVAL_SECONDS,
+                GOLD_PROMOTION_REMINDER_MESSAGE,
+            ),
+        )
+        for name, interval, message in reminders:
+            task = self.reminder_tasks.get(name)
+            if task is None or task.done():
+                self.reminder_tasks[name] = tg.create_task(
+                    self._announce_periodically(name, interval, message)
+                )
 
     async def on_start(self, session_metadata):
         print("HCC bot connected", flush=True)
         self.connection_ready.set()
 
-    async def _announce_game_periodically(self):
+    async def _announce_periodically(self, name, interval, message):
         while True:
             await self.connection_ready.wait()
-            await asyncio.sleep(GAME_REMINDER_INTERVAL_SECONDS)
+            await asyncio.sleep(interval)
             if not self.connection_ready.is_set():
                 continue
 
             try:
-                await self.highrise.chat(GAME_REMINDER_MESSAGE)
+                await self.highrise.chat(message)
             except (OSError, ResponseError) as error:
-                print(f"Highrise game reminder failed: {error}", flush=True)
+                print(f"Highrise {name} reminder failed: {error}", flush=True)
 
     async def on_user_join(self, user, position):
         await self.highrise.chat(
