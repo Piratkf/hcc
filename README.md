@@ -1603,4 +1603,5 @@ when they join, introducing itself as Pav_jora22. In chat, `!help` lists command
 `!about` shows room information, `/кубик` rolls a six-sided die, `/монетка` flips a coin,
 and `/число <1-10>` is a free guessing game that awards a point for a correct guess.
 `/привет`, `/время`, `/очки`, and `/топ` provide greetings, UTC time, and the in-memory
-score table. Scores reset when the bot restarts.
+score table. Scores reset when the bot restarts. The SDK reconnects after temporary
+connection drops, and Railway restarts the worker if its process exits.
