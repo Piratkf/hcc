@@ -2,7 +2,11 @@ import asyncio
 import random
 from datetime import datetime, timezone
 
-from highrise import BaseBot
+from highrise import BaseBot, ResponseError
+
+
+GAME_REMINDER_INTERVAL_SECONDS = 120
+GAME_REMINDER_MESSAGE = "🎲 Сыграем? Напишите /кубик, выберите число от 1 до 10!"
 
 
 class HCCBot(BaseBot):
@@ -22,9 +26,29 @@ class HCCBot(BaseBot):
         self.usernames = {}
         self.dice_games = set()
         self.dice_game_lock = asyncio.Lock()
+        self.connection_ready = asyncio.Event()
+        self.game_reminder_task = None
+
+    async def before_start(self, tg):
+        self.connection_ready.clear()
+        if self.game_reminder_task is None or self.game_reminder_task.done():
+            self.game_reminder_task = tg.create_task(self._announce_game_periodically())
 
     async def on_start(self, session_metadata):
         print("HCC bot connected", flush=True)
+        self.connection_ready.set()
+
+    async def _announce_game_periodically(self):
+        while True:
+            await self.connection_ready.wait()
+            await asyncio.sleep(GAME_REMINDER_INTERVAL_SECONDS)
+            if not self.connection_ready.is_set():
+                continue
+
+            try:
+                await self.highrise.chat(GAME_REMINDER_MESSAGE)
+            except (OSError, ResponseError) as error:
+                print(f"Highrise game reminder failed: {error}", flush=True)
 
     async def on_user_join(self, user, position):
         await self.highrise.chat(
