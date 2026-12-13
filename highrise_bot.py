@@ -1,27 +1,95 @@
+import random
+from datetime import datetime, timezone
+
 from highrise import BaseBot
 
 
 class HCCBot(BaseBot):
     HELP_COMMANDS = {"!help", "/help", "!помощь", "/помощь", "!команды", "/команды"}
     ABOUT_COMMANDS = {"!about", "/about", "!комната", "/комната"}
+    DICE_COMMANDS = {"/кубик", "!кубик", "/dice"}
+    COIN_COMMANDS = {"/монетка", "!монетка", "/coin"}
+    GUESS_COMMANDS = {"/число", "!число"}
+    GREETING_COMMANDS = {"/привет", "!привет", "/hello"}
+    TIME_COMMANDS = {"/время", "!время"}
+    SCORE_COMMANDS = {"/очки", "!очки"}
+    LEADERBOARD_COMMANDS = {"/топ", "!топ"}
+
+    def __init__(self):
+        super().__init__()
+        self.scores = {}
+        self.usernames = {}
 
     async def on_start(self, session_metadata):
         print("HCC bot connected", flush=True)
 
     async def on_chat(self, user, message):
+        self.usernames[user.id] = user.username
         parts = message.strip().split(maxsplit=1)
         command = parts[0].casefold() if parts else ""
 
         if command in self.HELP_COMMANDS:
             await self.highrise.chat(
-                "Команды: !help или !помощь — список команд; "
-                "!about или !комната — информация о комнате."
+                "Команды: !help/!помощь; !about/!комната; /кубик; /монетка; "
+                "/число <1-10>; /привет; /время; "
+                "/очки; /топ."
             )
         elif command in self.ABOUT_COMMANDS:
-            await self.highrise.chat(
-                "Добро пожаловать в нашу комнату Highrise!"
-            )
+            await self.highrise.chat("Добро пожаловать в нашу комнату Highrise!")
         elif command == "/бот":
+            await self.highrise.chat("ИИ-ответы отключены. Используйте !help для команд.")
+        elif command in self.DICE_COMMANDS:
+            await self.highrise.chat(f"🎲 Выпало {random.randint(1, 6)}.")
+        elif command in self.COIN_COMMANDS:
+            await self.highrise.chat(f"🪙 Выпало: {random.choice(('орёл', 'решка'))}.")
+        elif command in self.GUESS_COMMANDS:
+            await self._guess_number(user, parts)
+        elif command in self.GREETING_COMMANDS:
+            await self.highrise.chat(f"Привет, {user.username}!")
+        elif command in self.TIME_COMMANDS:
+            current_time = datetime.now(timezone.utc).strftime("%H:%M")
+            await self.highrise.chat(f"Сейчас {current_time} UTC.")
+        elif command in self.SCORE_COMMANDS:
+            score = self.scores.get(user.id, 0)
+            await self.highrise.chat(f"{user.username}, ваш счёт: {score}.")
+        elif command in self.LEADERBOARD_COMMANDS:
+            await self._show_leaderboard()
+
+    async def _guess_number(self, user, parts):
+        if len(parts) != 2:
+            await self.highrise.chat("Использование: /число <1-10>.")
+            return
+
+        try:
+            guess = int(parts[1])
+        except ValueError:
+            await self.highrise.chat("Введите целое число от 1 до 10.")
+            return
+
+        if not 1 <= guess <= 10:
+            await self.highrise.chat("Число должно быть от 1 до 10.")
+            return
+
+        answer = random.randint(1, 10)
+        if guess == answer:
+            self.scores[user.id] = self.scores.get(user.id, 0) + 1
             await self.highrise.chat(
-                "ИИ-ответы отключены. Доступны команды: !help и !about."
+                f"Угадали! Выпало {answer}. +1 очко; всего {self.scores[user.id]}."
             )
+        else:
+            await self.highrise.chat(f"Не угадали: выпало {answer}. Попробуйте ещё раз.")
+
+    async def _show_leaderboard(self):
+        leaders = sorted(
+            self.scores.items(),
+            key=lambda entry: (-entry[1], self.usernames.get(entry[0], "")),
+        )[:5]
+        if not leaders:
+            await self.highrise.chat("Таблица очков пока пустая.")
+            return
+
+        entries = [
+            f"{rank}. {self.usernames.get(user_id, user_id)[:15]} — {score}"
+            for rank, (user_id, score) in enumerate(leaders, start=1)
+        ]
+        await self.highrise.chat("Топ игроков: " + "; ".join(entries))
