@@ -2,17 +2,21 @@ from highrise import BaseBot
 
 
 class HCCBot(BaseBot):
+    HELP_COMMANDS = {"!help", "/help", "!помощь", "/помощь", "!команды", "/команды"}
+    ABOUT_COMMANDS = {"!about", "/about", "!комната", "/комната"}
+
     async def on_start(self, session_metadata):
         print("HCC bot connected")
 
     async def on_chat(self, user, message):
-        command = message.strip().lower()
+        command = message.strip().casefold()
 
-        if command == "!help":
+        if command in self.HELP_COMMANDS:
             await self.highrise.chat(
-                "Commands: !help - help, !about - about this room"
+                "Команды: !help или !помощь — список команд; "
+                "!about или !комната — информация о комнате."
             )
-        elif command == "!about":
+        elif command in self.ABOUT_COMMANDS:
             await self.highrise.chat(
-                "Welcome to our Highrise room."
+                "Добро пожаловать в нашу комнату Highrise!"
             )
