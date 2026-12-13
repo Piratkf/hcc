@@ -2,7 +2,7 @@ import asyncio
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 sys.modules.setdefault("highrise", SimpleNamespace(BaseBot=object))
 
@@ -51,11 +51,66 @@ class HighriseBotTests(unittest.TestCase):
             ],
         )
 
-    def test_dice_rolls_a_six_sided_number(self):
-        with patch("highrise_bot.random.randint", return_value=6):
-            asyncio.run(self.bot.on_chat(self.user, "/кубик"))
+    def test_dice_command_starts_a_guessing_game(self):
+        asyncio.run(self.bot.on_chat(self.user, "/кубик"))
 
-        self.assertEqual(self.bot.highrise.messages, ["🎲 Выпало 6."])
+        self.assertIn("user-1", self.bot.dice_games)
+        self.assertEqual(
+            self.bot.highrise.messages,
+            ["Player, выбери число от 1 до 10 и отправь его сообщением."],
+        )
+
+    def test_correct_dice_guess_counts_down_and_awards_a_point(self):
+        with (
+            patch("highrise_bot.random.randint", return_value=7),
+            patch("highrise_bot.asyncio.sleep", new=AsyncMock()),
+        ):
+            asyncio.run(self.bot.on_chat(self.user, "/кубик"))
+            asyncio.run(self.bot.on_chat(self.user, "7"))
+
+        self.assertNotIn("user-1", self.bot.dice_games)
+        self.assertEqual(self.bot.scores["user-1"], 1)
+        self.assertEqual(
+            self.bot.highrise.messages[1:],
+            [
+                "1",
+                "2",
+                "3",
+                "🎲 Выпало 7. Player, угадали! +1 очко; всего 1.",
+            ],
+        )
+
+    def test_incorrect_dice_guess_shows_the_generated_number(self):
+        with (
+            patch("highrise_bot.random.randint", return_value=7),
+            patch("highrise_bot.asyncio.sleep", new=AsyncMock()),
+        ):
+            asyncio.run(self.bot.on_chat(self.user, "/кубик"))
+            asyncio.run(self.bot.on_chat(self.user, "6"))
+
+        self.assertNotIn("user-1", self.bot.scores)
+        self.assertEqual(
+            self.bot.highrise.messages[-1],
+            "🎲 Выпало 7. Player, не угадали. Попробуйте ещё раз: /кубик.",
+        )
+
+    def test_dice_game_rejects_invalid_guess_and_keeps_round_open(self):
+        asyncio.run(self.bot.on_chat(self.user, "/кубик"))
+        asyncio.run(self.bot.on_chat(self.user, "11"))
+
+        self.assertIn("user-1", self.bot.dice_games)
+        self.assertEqual(
+            self.bot.highrise.messages[-1],
+            "Выберите целое число от 1 до 10.",
+        )
+
+    def test_dice_game_ignores_other_players_guesses(self):
+        other_user = SimpleNamespace(id="user-2", username="Other")
+        asyncio.run(self.bot.on_chat(self.user, "/кубик"))
+        asyncio.run(self.bot.on_chat(other_user, "7"))
+
+        self.assertIn("user-1", self.bot.dice_games)
+        self.assertEqual(len(self.bot.highrise.messages), 1)
 
     def test_coin_toss_returns_a_side(self):
         with patch("highrise_bot.random.choice", return_value="орёл"):

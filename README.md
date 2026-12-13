@@ -1600,8 +1600,9 @@ its current floor via CoinGecko.
 The Highrise bot worker uses `Dockerfile.bot` (or `railway.bot.json`) and needs
 `HIGHRISE_ROOM_ID` and `HIGHRISE_API_KEY` in its Railway **Variables**. It greets users
 when they join, introducing itself as Pav_jora22. In chat, `!help` lists commands,
-`!about` shows room information, `/кубик` rolls a six-sided die, `/монетка` flips a coin,
-and `/число <1-10>` is a free guessing game that awards a point for a correct guess.
-`/привет`, `/время`, `/очки`, and `/топ` provide greetings, UTC time, and the in-memory
-score table. Scores reset when the bot restarts. The SDK reconnects after temporary
-connection drops, and Railway restarts the worker if its process exits.
+`!about` shows room information, `/кубик` starts a number-guessing round (choose 1-10;
+the bot counts down and reveals its number), and `/монетка` flips a coin. `/число <1-10>`
+is a separate quick guessing game that awards a point for a correct guess. `/привет`,
+`/время`, `/очки`, and `/топ` provide greetings, UTC time, and the in-memory score table.
+Scores reset when the bot restarts. The SDK reconnects after temporary connection drops,
+and Railway restarts the worker if its process exits.

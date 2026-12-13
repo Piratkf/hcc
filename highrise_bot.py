@@ -1,3 +1,4 @@
+import asyncio
 import random
 from datetime import datetime, timezone
 
@@ -19,6 +20,8 @@ class HCCBot(BaseBot):
         super().__init__()
         self.scores = {}
         self.usernames = {}
+        self.dice_games = set()
+        self.dice_game_lock = asyncio.Lock()
 
     async def on_start(self, session_metadata):
         print("HCC bot connected", flush=True)
@@ -36,14 +39,18 @@ class HCCBot(BaseBot):
 
         if command in self.HELP_COMMANDS:
             await self.highrise.chat(
-                "Команды: !help/!помощь; !about/!комната; /кубик; /монетка; "
+                "Команды: !help/!помощь; !about/!комната; "
+                "/кубик (угадай 1-10); /монетка; "
                 "/число <1-10>; /привет; /время; "
                 "/очки; /топ."
             )
         elif command in self.ABOUT_COMMANDS:
             await self.highrise.chat("Добро пожаловать в нашу комнату Highrise!")
         elif command in self.DICE_COMMANDS:
-            await self.highrise.chat(f"🎲 Выпало {random.randint(1, 6)}.")
+            self.dice_games.add(user.id)
+            await self.highrise.chat(
+                f"{user.username}, выбери число от 1 до 10 и отправь его сообщением."
+            )
         elif command in self.COIN_COMMANDS:
             await self.highrise.chat(f"🪙 Выпало: {random.choice(('орёл', 'решка'))}.")
         elif command in self.GUESS_COMMANDS:
@@ -58,6 +65,34 @@ class HCCBot(BaseBot):
             await self.highrise.chat(f"{user.username}, ваш счёт: {score}.")
         elif command in self.LEADERBOARD_COMMANDS:
             await self._show_leaderboard()
+        elif user.id in self.dice_games:
+            try:
+                guess = int(message.strip())
+            except ValueError:
+                return
+
+            if not 1 <= guess <= 10:
+                await self.highrise.chat("Выберите целое число от 1 до 10.")
+                return
+
+            self.dice_games.remove(user.id)
+            async with self.dice_game_lock:
+                for count in (1, 2, 3):
+                    await self.highrise.chat(str(count))
+                    await asyncio.sleep(1)
+
+                answer = random.randint(1, 10)
+                if guess == answer:
+                    self.scores[user.id] = self.scores.get(user.id, 0) + 1
+                    await self.highrise.chat(
+                        f"🎲 Выпало {answer}. {user.username}, угадали! "
+                        f"+1 очко; всего {self.scores[user.id]}."
+                    )
+                else:
+                    await self.highrise.chat(
+                        f"🎲 Выпало {answer}. {user.username}, не угадали. "
+                        "Попробуйте ещё раз: /кубик."
+                    )
 
     async def _guess_number(self, user, parts):
         if len(parts) != 2:
