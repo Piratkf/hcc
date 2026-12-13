@@ -4,9 +4,16 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-sys.modules.setdefault("highrise", SimpleNamespace(BaseBot=object))
+class FakeResponseError(Exception):
+    pass
 
-from highrise_bot import HCCBot
+
+sys.modules.setdefault(
+    "highrise",
+    SimpleNamespace(BaseBot=object, ResponseError=FakeResponseError),
+)
+
+from highrise_bot import GAME_REMINDER_MESSAGE, HCCBot
 
 
 class FakeHighrise:
@@ -50,6 +57,39 @@ class HighriseBotTests(unittest.TestCase):
                 "бот комнаты. Рад видеть вас!"
             ],
         )
+
+    def test_game_reminder_waits_two_minutes_without_duplicate_tasks(self):
+        delays = []
+
+        async def controlled_sleep(delay):
+            delays.append(delay)
+            if len(delays) > 1:
+                await asyncio.Future()
+
+        async def run_reminder():
+            sent = asyncio.Event()
+
+            async def record_chat(message):
+                self.bot.highrise.messages.append(message)
+                sent.set()
+
+            self.bot.highrise.chat = record_chat
+            async with asyncio.TaskGroup() as tg:
+                await self.bot.before_start(tg)
+                reminder_task = self.bot.game_reminder_task
+                await self.bot.on_start(None)
+                await self.bot.before_start(tg)
+                self.assertIs(self.bot.game_reminder_task, reminder_task)
+                await self.bot.on_start(None)
+                await asyncio.wait_for(sent.wait(), timeout=1)
+                reminder_task.cancel()
+
+        with patch("highrise_bot.asyncio.sleep", new=controlled_sleep):
+            asyncio.run(run_reminder())
+
+        self.assertTrue(delays)
+        self.assertTrue(all(delay == 120 for delay in delays))
+        self.assertEqual(self.bot.highrise.messages, [GAME_REMINDER_MESSAGE])
 
     def test_dice_command_starts_a_guessing_game(self):
         asyncio.run(self.bot.on_chat(self.user, "/кубик"))
