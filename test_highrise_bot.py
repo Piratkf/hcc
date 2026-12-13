@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import unittest
+import urllib.error
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -89,6 +90,32 @@ class HighriseBotTests(unittest.TestCase):
         asyncio.run(self.bot.on_chat(None, "/ботов вопрос"))
 
         self.assertEqual(self.bot.highrise.messages, [])
+
+    def test_openai_falls_back_to_compatible_model(self):
+        fallback_response = io.BytesIO(
+            '{"choices":[{"message":{"content":"Резервный ответ."}}]}'.encode("utf-8")
+        )
+        unavailable = urllib.error.HTTPError(
+            "https://api.openai.com/v1/chat/completions",
+            404,
+            "model not found",
+            {},
+            None,
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "missing-model"},
+            ),
+            patch(
+                "highrise_bot.urllib.request.urlopen",
+                side_effect=[unavailable, fallback_response],
+            ) as urlopen,
+        ):
+            answer = ask_openai("Что такое Highrise?")
+
+        self.assertEqual(answer, "Резервный ответ.")
+        self.assertEqual(urlopen.call_count, 2)
 
     def test_long_answers_are_split_for_chat(self):
         chunks = split_chat_message("слово " * 100)
