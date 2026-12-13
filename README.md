@@ -1504,9 +1504,7 @@ Required env vars (see `.env`):
   wallets>` (honored only when the gitignored dev-login helper is present — inert in
   production).
 - `OPENAI_API_KEY` — translates each announcement into the site's six other languages
-  when the bot delivers it (`lib/announcement-translate.js`); also powers `/бот <вопрос>`
-  in the Highrise bot. Optional for the website; add it to the Railway bot service to enable
-  Russian answers.
+  when the bot delivers it (`lib/announcement-translate.js`). Optional for the website.
   `OPENAI_MODEL` overrides the default (`gpt-5.4-mini`); `ANNOUNCEMENTS_TRANSLATE_MODEL`
   overrides it for translations only. `ANNOUNCEMENTS_TRANSLATE=off` turns translation off,
   for a local run against the live database that shouldn't spend API calls.
@@ -1600,9 +1598,9 @@ To get the LAND history line in production, add `OPENSEA_API_KEY` to the Railway
 its current floor via CoinGecko.
 
 The Highrise bot worker uses `Dockerfile.bot` (or `railway.bot.json`) and needs
-`HIGHRISE_ROOM_ID` and `HIGHRISE_API_KEY` in its Railway **Variables**. To avoid paid API
-calls, AI answers are disabled. In chat, `!help` lists commands, `!about` shows room
-information, `/кубик` rolls a six-sided die, `/монетка` flips a coin, and `/число <1-10>`
-is a free guessing game that awards a point for a correct guess. `/привет`, `/время`,
-`/очки`, and `/топ` provide greetings, UTC time, and the in-memory score table. Scores
-reset when the bot restarts.
+`HIGHRISE_ROOM_ID` and `HIGHRISE_API_KEY` in its Railway **Variables**. It greets users
+when they join, introducing itself as Pav_jora22. In chat, `!help` lists commands,
+`!about` shows room information, `/кубик` rolls a six-sided die, `/монетка` flips a coin,
+and `/число <1-10>` is a free guessing game that awards a point for a correct guess.
+`/привет`, `/время`, `/очки`, and `/топ` provide greetings, UTC time, and the in-memory
+score table. Scores reset when the bot restarts.
