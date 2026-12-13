@@ -13,6 +13,7 @@ from highrise import BaseBot, ResponseError
 
 LOGGER = logging.getLogger(__name__)
 BOT_NAME = os.getenv("BOT_NAME", "Pav_jora22")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 ANNOUNCEMENT_INTERVAL = 120
 AI_COOLDOWN = 15
 MAX_AI_QUESTION_LENGTH = 1000
@@ -21,25 +22,26 @@ MAX_AI_ANSWER_LENGTH = 240
 
 def _request_ai_answer(api_key, question):
     request = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent",
         data=json.dumps(
             {
-                "model": "gpt-4o-mini",
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "Ты дружелюбный помощник комнаты Highrise. "
-                            "Отвечай по-русски кратко, понятно и доброжелательно."
-                        ),
-                    },
-                    {"role": "user", "content": question},
-                ],
-                "max_tokens": 220,
+                "systemInstruction": {
+                    "parts": [
+                        {
+                            "text": (
+                                "Ты дружелюбный помощник комнаты Highrise. "
+                                "Отвечай по-русски кратко, понятно и доброжелательно."
+                            )
+                        }
+                    ]
+                },
+                "contents": [{"parts": [{"text": question}]}],
+                "generationConfig": {"maxOutputTokens": 220},
             }
         ).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
+            "x-goog-api-key": api_key,
             "Content-Type": "application/json",
         },
         method="POST",
@@ -49,19 +51,20 @@ def _request_ai_answer(api_key, question):
         with urllib.request.urlopen(request, timeout=20) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"OpenAI API returned HTTP {error.code}") from error
+        raise RuntimeError(f"Gemini API returned HTTP {error.code}") from error
     except OSError as error:
-        raise RuntimeError("Could not reach OpenAI API") from error
+        raise RuntimeError("Could not reach Gemini API") from error
     except json.JSONDecodeError as error:
-        raise RuntimeError("OpenAI API returned invalid JSON") from error
+        raise RuntimeError("Gemini API returned invalid JSON") from error
 
     try:
-        answer = result["choices"][0]["message"]["content"].strip()
+        parts = result["candidates"][0]["content"]["parts"]
+        answer = "".join(part.get("text", "") for part in parts).strip()
     except (IndexError, KeyError, TypeError, AttributeError) as error:
-        raise RuntimeError("OpenAI API response did not contain an answer") from error
+        raise RuntimeError("Gemini API response did not contain an answer") from error
 
     if not answer:
-        raise RuntimeError("OpenAI API returned an empty answer")
+        raise RuntimeError("Gemini API returned an empty answer")
     if len(answer) > MAX_AI_ANSWER_LENGTH:
         answer = answer[: MAX_AI_ANSWER_LENGTH - 3].rsplit(" ", 1)[0] + "..."
     return answer
@@ -124,7 +127,7 @@ class HCCBot(BaseBot):
                 "Команды: !help/!помощь, !кубик, !монетка, !загадка, "
                 "!ответ <слово>, !кнб <камень|ножницы|бумага>, !поклон, "
                 "!сердце, !волна, !подмигни, !about. "
-                f"ИИ: упомяни {BOT_NAME} (нужен OPENAI_API_KEY)."
+                f"ИИ: упомяни {BOT_NAME} (нужен GEMINI_API_KEY)."
             )
         elif command in self.ABOUT_COMMANDS:
             await self.highrise.chat(
@@ -228,11 +231,11 @@ class HCCBot(BaseBot):
             await self.highrise.chat("Я здесь! Напиши вопрос после имени бота 😊")
             return
 
-        api_key = os.getenv("OPENAI_API_KEY")
+        api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             await self.highrise.chat(
                 "ИИ пока не подключён. Владельцу комнаты нужно добавить "
-                "OPENAI_API_KEY в переменные Railway."
+                "GEMINI_API_KEY в переменные Railway."
             )
             return
 

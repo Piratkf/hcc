@@ -93,7 +93,7 @@ class HighriseBotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.bot.highrise.messages), count)
 
     async def test_ai_answers_only_when_bot_is_addressed(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
             with patch.object(highrise_bot, "_request_ai_answer", return_value="Привет!"):
                 await self.bot.on_chat(
                     self.user, "Pav_jora22, расскажи что-нибудь"
@@ -108,13 +108,17 @@ class HighriseBotTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {}, clear=True):
             await self.bot.on_chat(self.user, "@Pav_jora22, какой сегодня день?")
 
-        self.assertIn("OPENAI_API_KEY", self.bot.highrise.messages[-1])
+        self.assertIn("GEMINI_API_KEY", self.bot.highrise.messages[-1])
 
-    def test_ai_request_uses_openai_and_extracts_answer(self):
+    def test_ai_request_uses_gemini_and_extracts_answer(self):
         response = MagicMock()
         response.__enter__.return_value = response
         response.read.return_value = json.dumps(
-            {"choices": [{"message": {"content": "Привет из ИИ!"}}]}
+            {
+                "candidates": [
+                    {"content": {"parts": [{"text": "Привет из ИИ!"}]}}
+                ]
+            }
         ).encode("utf-8")
 
         with patch.object(
@@ -124,9 +128,9 @@ class HighriseBotTests(unittest.IsolatedAsyncioTestCase):
 
         request = urlopen.call_args.args[0]
         self.assertEqual(answer, "Привет из ИИ!")
-        self.assertEqual(request.get_header("Authorization"), "Bearer test-key")
+        self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
         payload = json.loads(request.data)
-        self.assertEqual(payload["messages"][1]["content"], "Привет?")
+        self.assertEqual(payload["contents"][0]["parts"][0]["text"], "Привет?")
 
 
 if __name__ == "__main__":
